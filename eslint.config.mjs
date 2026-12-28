@@ -1,15 +1,19 @@
-import nx from '@nx/eslint-plugin';
-import baseConfig from '../../eslint.config.mjs';
+import expo from 'eslint-config-expo/flat.js';
 
 export default [
-  ...nx.configs['flat/react'],
-  ...baseConfig,
+  ...expo,
   {
-    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    // Override or add rules here
-    rules: {},
+    // Rule mới của React Compiler. Mã chuyển từ monorepo chưa theo các rule này nên chỉ cảnh báo; sửa hết thì bỏ khối này.
+    files: ['**/*.ts', '**/*.tsx'],
+    rules: {
+      'react-hooks/purity': 'warn',
+      'react-hooks/refs': 'warn',
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-hooks/use-memo': 'warn',
+    },
   },
   {
-    ignores: ['.expo', 'web-build', 'cache', 'dist', '**/out-tsc'],
+    // vendor/contracts chép nguyên văn từ repo Classail/Classail, không sửa và không kiểm ở đây.
+    ignores: ['dist/**', 'coverage/**', '.expo/**', 'vendor/**'],
   },
 ];

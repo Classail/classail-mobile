@@ -1,0 +1,189 @@
+// Định dạng lỗi RFC 9457 kèm mã máy đọc được (SCRUM-89, docs/backend/rest-api.md mục 1).
+// Frontend hiện thông báo theo `code`; thêm mã mới thì thêm vào đây và vào ERROR_HTTP_STATUS ở apps/api.
+
+export const ERROR_CODES = [
+  // Chung
+  'VALIDATION_FAILED',
+  'UNAUTHENTICATED',
+  'NOT_FOUND',
+  'NOT_IMPLEMENTED',
+  'RATE_LIMITED',
+  'INTERNAL_ERROR',
+  'DATABASE_NOT_CONFIGURED',
+  'AUTH_NOT_CONFIGURED',
+  /** Gọi thẳng vào máy chủ API, không qua Cloudflare (thiếu hoặc sai header bí mật của lớp biên, F82). */
+  'EDGE_REQUIRED',
+  // Quyền (RB-19, RB-43, RB-44, RB-46)
+  'NOT_OWNER',
+  'ADMIN_ACCOUNT_ONLY',
+  'REGULAR_ACCOUNT_ONLY',
+  'ORG_ROLE_REQUIRED',
+  // Tài khoản, tổ chức, lời mời
+  'ACCOUNT_NOT_FOUND',
+  'ACCOUNT_IN_USE',
+  'ORGANIZATION_NOT_FOUND',
+  'ORG_NAME_EXISTS',
+  'MEMBER_NOT_FOUND',
+  'ROLE_CHANGE_NOT_ALLOWED',
+  'LAST_ADMIN',
+  'ORG_MEMBER_LIMIT',
+  'INVITATION_NOT_FOUND',
+  'INVITATION_EXPIRED',
+  'INVITATION_ALREADY_ANSWERED',
+  'ACTIVATION_EXPIRED',
+  // Quyền dữ liệu cá nhân (RB-62 đến RB-66)
+  'TERMS_VERSION_OUTDATED',
+  'TERMS_NOT_ACCEPTED',
+  'ACCOUNT_DELETE_CONFIRM_MISMATCH',
+  'ACCOUNT_DELETE_BLOCKED',
+  // Quiz
+  'QUIZ_NOT_FOUND',
+  'QUIZ_INVALID',
+  'QUIZ_NOT_PUBLISHED',
+  'QUIZ_NOT_PUBLIC',
+  'QUIZ_HAS_ACTIVITIES',
+  'REVISION_NOT_FOUND',
+  'VERSION_CONFLICT',
+  // Báo cáo vi phạm, ẩn quiz (RB-67, RB-68)
+  'QUIZ_REPORT_OWN',
+  'QUIZ_ALREADY_REPORTED',
+  'QUIZ_PUBLIC_BLOCKED',
+  // Ảnh đại diện tài khoản (RB-151)
+  'ACCOUNT_AVATAR_INVALID',
+  // Ảnh bìa và đánh giá sao quiz (RB-101, RB-102)
+  'QUIZ_COVER_INVALID',
+  'QUIZ_RATING_NOT_ALLOWED',
+  // Quản trị nền tảng, kiểm duyệt (RB-98, RB-99)
+  'PLATFORM_ADMIN_ONLY',
+  'MODERATION_NOT_FOUND',
+  'MODERATION_ALREADY_DECIDED',
+  'MODERATION_OUTDATED',
+  // Quản trị hệ thống (E16, RB-116 đến RB-120)
+  'ORG_SUSPENDED',
+  'ACCOUNT_SUSPENDED',
+  'CANNOT_SUSPEND_PLATFORM_ADMIN',
+  'ACCOUNT_HAS_NO_CLASSES',
+  'PLAN_NOT_FOUND',
+  'PLAN_CODE_EXISTS',
+  'PLAN_INACTIVE',
+  'PLAN_LIMIT_REACHED',
+  'PLAN_READ_ONLY',
+  // Gói cá nhân (RB-125, RB-134): tính năng cần gói Pro; lớp hết chỗ theo gói của chủ lớp
+  'PLAN_FEATURE_REQUIRED',
+  'CLASS_FULL',
+  'NOTICE_NOT_FOUND',
+  // Tích hợp LMS qua LTI (F95)
+  'LTI_DISABLED',
+  'LTI_PLATFORM_NOT_FOUND',
+  'LTI_PLATFORM_EXISTS',
+  'LTI_PLATFORM_LOCKED',
+  'LTI_ACCOUNT_MISMATCH',
+  // Lớp
+  'CLASS_NOT_FOUND',
+  'CLASS_ARCHIVED',
+  'CLASS_NOT_ARCHIVED',
+  'CLASS_CODE_INVALID',
+  // Thêm một sinh viên vào lớp (RB-56, RB-106)
+  'STUDENT_ID_CONFLICT',
+  'CLASS_MEMBER_EXISTS',
+  // Bài tự làm
+  'ASSIGNMENT_NOT_FOUND',
+  'ASSIGNMENT_CLOSED',
+  'NOT_A_RECIPIENT',
+  'ATTEMPT_NOT_FOUND',
+  'ATTEMPT_SUBMITTED',
+  'RESULT_NOT_PUBLISHED',
+  // Giới hạn thời gian, chống gian lận (RB-108, RB-109)
+  'ATTEMPT_TIME_UP',
+  'ATTEMPT_LOCKED_VIOLATIONS',
+  // Thêm đáp án chấp nhận rồi chấm lại (RB-104)
+  'QUESTION_NOT_FILL_IN',
+  'ACCEPTED_ANSWER_EXISTS',
+  // Giải đấu (RB-111 đến RB-113)
+  'TOURNAMENT_NOT_FOUND',
+  'TOURNAMENT_CODE_INVALID',
+  'TOURNAMENT_REGISTRATION_CLOSED',
+  'TOURNAMENT_FULL',
+  'TOURNAMENT_ENDED',
+  'TOURNAMENT_ROUND_RUNNING',
+  'TOURNAMENT_ROUND_NOT_ENDED',
+  'TOURNAMENT_ELIMINATED',
+  'NOT_A_TOURNAMENT_PLAYER',
+  'TOURNAMENT_OUT_OF_SCOPE',
+  'TOURNAMENT_HOST_ONLY',
+  // Live
+  'ROOM_NOT_FOUND',
+  'LIVE_NOT_FOUND',
+  'LIVE_ALREADY_STARTED',
+  'LIVE_NOT_RUNNING',
+  'LIVE_NOT_ENDED',
+  'LIVE_MODE_MISMATCH',
+  'LIVE_ENDED',
+  'LIVE_NO_PARTICIPANTS',
+  'LIVE_ROOM_FULL',
+  'NOT_IN_CLASS_ROSTER',
+  'PARTICIPANT_NOT_FOUND',
+  'PARTICIPANT_KICKED',
+  'NAME_INVALID',
+  'AVATAR_INVALID',
+  'ANSWER_LOCKED',
+  // Kiểm tra giấy (RB-47 đến RB-53)
+  'PAPER_EXAM_NOT_FOUND',
+  'PAPER_EXAM_LOCKED',
+  'PAPER_EXAM_NOT_LOCKED',
+  'PAPER_EXAM_PUBLISHED',
+  'PAPER_EXAM_NO_QUESTIONS',
+  'PAPER_EXAM_TOO_MANY_QUESTIONS',
+  'PAPER_SHEET_NOT_FOUND',
+  'PAPER_SHEET_IMAGE_INVALID',
+  'PAPER_SHEET_UNREADABLE',
+  'PAPER_SHEETS_NEED_REVIEW',
+  'FILE_STORAGE_UNAVAILABLE',
+  // Tự luận trên giấy (RB-75 đến RB-82)
+  'ESSAY_EXAM_NOT_FOUND',
+  'ESSAY_EXAM_LOCKED',
+  'ESSAY_EXAM_NOT_LOCKED',
+  'ESSAY_EXAM_PUBLISHED',
+  'ESSAY_RUBRIC_INVALID',
+  'ESSAY_SCRIPT_NOT_FOUND',
+  'ESSAY_PAGE_UNREADABLE',
+  'ESSAY_SCRIPTS_NEED_REVIEW',
+  'ESSAY_SCORES_INVALID',
+  'ESSAY_SCRIPT_NOT_READY',
+  'ESSAY_PAGE_NOT_FOUND',
+  // Trò chơi lớp học (BRD v1.0 RB-83 đến RB-86)
+  'GAME_NOT_FOUND',
+  'GAME_IMAGE_INVALID',
+  // Phòng thi (BRD v1.0 RB-87 đến RB-92)
+  'EXAM_ROOM_NOT_FOUND',
+  'EXAM_SEATING_NOT_FOUND',
+  'SEATING_NOT_ENOUGH_SEATS',
+  'SEATING_STUDENT_TAKEN',
+  'SEATING_FINISHED',
+  'SEATING_REOPEN_EXPIRED',
+  // Môn học, danh sách lớp, nhập file (RB-54 đến RB-61)
+  'SUBJECT_NOT_FOUND',
+  'SUBJECT_CODE_TAKEN',
+  'SUBJECT_ARCHIVED',
+  'ACTIVATION_RESEND_LIMIT',
+  'IMPORT_FILE_INVALID',
+  'IMPORT_FILE_TOO_LARGE',
+  'STUDENT_ALREADY_LINKED',
+  'STUDENT_ALREADY_JOINED',
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export interface FieldError {
+  /** Đường dẫn trường, ví dụ "questions[2].options[3]". */
+  field: string;
+  message: string;
+}
+
+export interface ProblemDetails {
+  type: string;
+  title: string;
+  status: number;
+  code: ErrorCode;
+  detail?: string;
+  errors?: FieldError[];
+}

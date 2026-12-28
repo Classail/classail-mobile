@@ -1,0 +1,28 @@
+# Thử app với hợp đồng API mới nhất trên main của repo Classail/Classail (docs/huong-dan-phat-trien.md mục 2.1).
+# Đỏ nghĩa là repo chính vừa đổi thứ app đang dùng: chạy `pnpm contracts:sync` rồi sửa app. Không tự mở PR.
+name: Hợp đồng API mới nhất
+
+on:
+  schedule:
+    # 07:00 giờ Việt Nam, thứ Hai đến thứ Sáu.
+    - cron: '0 0 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts-latest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contracts:sync
+      - run: pnpm typecheck
+      - run: pnpm test

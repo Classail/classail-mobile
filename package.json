@@ -1,19 +1,33 @@
 {
-  "name": "@classail/mobile",
-  "version": "0.0.1",
+  "name": "classail-mobile",
+  "version": "1.0.0",
   "private": true,
+  "license": "MIT",
+  "main": "expo-router/entry",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
-    "eas-build-pre-install": "cd ../../ && node tools/scripts/eas-build-pre-install.mjs . apps/mobile",
-    "eas-build-post-install": "cd ../../ && node tools/scripts/eas-build-post-install.mjs . apps/mobile"
+    "start": "expo start",
+    "web": "expo start --web --port 8081",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "jest",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "export": "expo export --platform ios --platform android",
+    "contracts:sync": "node scripts/contracts.mjs sync",
+    "contracts:check": "node scripts/contracts.mjs check",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm contracts:check"
   },
   "dependencies": {
-    "@classail/contracts": "workspace:*",
-    "@expo/metro": "*",
-    "@expo/vector-icons": "*",
+    "@expo/metro-runtime": "~56.0.14",
     "@sentry/react-native": "~7.11.0",
     "@supabase/supabase-js": "^2.119.0",
-    "@testing-library/react-native": "*",
-    "expo": "*",
+    "expo": "~56.0.24",
     "expo-camera": "~56.0.8",
     "expo-constants": "~56.0.27",
     "expo-crypto": "~56.0.5",
@@ -24,26 +38,31 @@
     "expo-router": "~56.2.22",
     "expo-secure-store": "~56.0.4",
     "expo-sensors": "~56.0.6",
-    "expo-splash-screen": "*",
-    "expo-status-bar": "*",
-    "expo-system-ui": "*",
+    "expo-splash-screen": "~56.0.10",
+    "expo-status-bar": "~56.0.4",
+    "expo-system-ui": "~56.0.5",
     "expo-updates": "~56.0.28",
-    "jest-expo": "*",
-    "react": "*",
-    "react-native": "*",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-native": "0.85.3",
     "react-native-document-scanner-plugin": "2.0.4",
     "react-native-safe-area-context": "~5.7.0",
     "react-native-screens": "~4.26.2",
-    "react-native-svg": "*",
-    "react-native-svg-transformer": "*",
     "react-native-url-polyfill": "^4.0.0",
-    "react-native-web": "*"
+    "react-native-web": "~0.21.0"
   },
-  "main": "expo-router/entry",
-  "nx": {
-    "tags": [
-      "scope:mobile",
-      "type:app"
-    ]
+  "devDependencies": {
+    "@react-native/jest-preset": "0.85.3",
+    "@testing-library/react-native": "~13.2.0",
+    "@types/jest": "29.5.14",
+    "@types/node": "^24.0.0",
+    "@types/react": "~19.2.0",
+    "eslint": "^9.39.0",
+    "eslint-config-expo": "~56.0.4",
+    "jest": "~29.7.0",
+    "jest-expo": "~56.0.4",
+    "prettier": "^3.8.1",
+    "react-test-renderer": "19.2.3",
+    "typescript": "~6.0.3"
   }
 }

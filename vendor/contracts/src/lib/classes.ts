@@ -1,0 +1,182 @@
+// Nhóm lớp học (SCRUM-92). Mọi tài khoản thường tạo lớp và vào lớp, không cần tổ chức hay vai trò (RB-46, RB-122).
+import type { AvatarView } from './accounts';
+import type { Id, IsoDate } from './http';
+import type { LiveForm } from './live';
+import type { MemberStatus } from './statuses';
+import type { Semester } from './subjects';
+
+export interface ClassQuery {
+  archived?: boolean;
+  q?: string;
+  /** Lọc theo môn; giá trị `none` là các lớp chưa phân loại. */
+  subjectId?: Id | 'none';
+  page?: number;
+  pageSize?: number;
+}
+
+/** Loại nhóm đang mở (RB-127): mới có Lớp học. Chọn lúc tạo, không đổi được; máy chủ từ chối loại ngoài danh sách. */
+export const CLASS_KINDS = ['CLASS'] as const;
+export type ClassKind = (typeof CLASS_KINDS)[number];
+
+/** GET /classes (T-11) */
+export interface ClassSummary {
+  id: Id;
+  name: string;
+  /** Loại nhóm (RB-127). */
+  kind?: ClassKind;
+  /** Môn của lớp (F10, RB-55); null là "Chưa phân loại". */
+  subjectId?: Id | null;
+  subjectCode?: string | null;
+  semester?: Semester | null;
+  /** Ví dụ "2026-2027". */
+  academicYear?: string | null;
+  code: string;
+  archived: boolean;
+  memberCount: number;
+  createdAt: IsoDate;
+  /**
+   * Tên tổ chức với lớp cũ thuộc một tổ chức (RB-135): tính năng theo gói của tổ chức đó, không theo `MeResponse.plan`.
+   * null khi lớp nằm trong không gian cá nhân (RB-122).
+   */
+  orgName?: string | null;
+}
+
+/** GET /classes/{id} (T-12) */
+export interface ClassDetail extends ClassSummary {
+  orgId: Id;
+  /** Tên tổ chức với lớp cũ thuộc một tổ chức (RB-135); null khi lớp nằm trong không gian cá nhân (RB-122). */
+  orgName: string | null;
+  liveForm: LiveForm | null;
+}
+
+/** POST /classes */
+export interface CreateClassRequest {
+  name: string;
+  /** Loại nhóm, bắt buộc, không đổi được sau khi tạo (RB-127). */
+  kind: ClassKind;
+}
+
+/** PATCH /classes/{id}. Loại nhóm không đổi được (RB-127). */
+export interface UpdateClassRequest {
+  name: string;
+}
+
+/** POST /classes/{id}/rotate-code */
+export interface RotateCodeResponse {
+  code: string;
+}
+
+/** GET /class-enrollments/{code} (S-02, BR-CLS-02, RB-21) */
+export interface ClassCodeLookup {
+  id: Id;
+  name: string;
+}
+
+/** GET /classes/{id}/members */
+export interface ClassMemberView {
+  accountId: Id;
+  name: string;
+  email: string;
+  studentId?: string | null;
+  /**
+   * JOINED đang dùng (kể cả người vào bằng mã), INACTIVE được nhập vào lớp nhưng chưa kích hoạt tài khoản (TH2). PENDING,
+   * DECLINED chỉ có ở lớp cũ trong một tổ chức: chưa trả lời hoặc đã từ chối lời mời vào tổ chức; vẫn học lớp được.
+   */
+  status?: MemberStatus;
+  joinedAt: IsoDate;
+  /** Ảnh đại diện (RB-150), có ở GET /classes/{id}/members; null thì hiện chữ cái đầu của tên. */
+  avatar?: AvatarView | null;
+}
+
+/** MSSV: đúng 8 chữ số, giữ dạng chuỗi (RB-56). */
+export const STUDENT_ID_PATTERN = /^\d{8}$/;
+
+/** Một dòng sinh viên trong file import (F11, SCRUM-146). */
+export interface ImportStudentRow {
+  studentId: string;
+  name: string;
+  email: string;
+}
+
+export type ImportStudentOutcome =
+  | 'VALID'
+  | 'ALREADY_IN_CLASS'
+  | 'EXISTING_ACCOUNT'
+  | 'DUPLICATE_IN_FILE'
+  | 'DUPLICATE_STUDENT_ID_DIFF_EMAIL'
+  | 'INVALID_STUDENT_ID'
+  | 'INVALID_EMAIL'
+  | 'MISSING_STUDENT_ID'
+  | 'MISSING_NAME';
+
+export interface ImportPreviewItem {
+  row: number;
+  studentId: string;
+  name: string;
+  email: string;
+  outcome: ImportStudentOutcome;
+  message?: string;
+}
+
+/** POST /classes/{id}/members/import/preview */
+export interface ImportStudentsPreviewRequest {
+  students: ImportStudentRow[];
+}
+
+export interface ImportStudentsPreviewResponse {
+  total: number;
+  validCount: number;
+  errorCount: number;
+  items: ImportPreviewItem[];
+}
+
+/** POST /classes/{id}/members/import */
+export interface ImportStudentsRequest {
+  students: ImportStudentRow[];
+}
+
+export interface ImportStudentsResponse {
+  totalAdded: number;
+  newAccountsCreated: number;
+  alreadyInClass: number;
+  items: ImportPreviewItem[];
+}
+
+/**
+ * POST /classes/{id}/members — thêm một sinh viên không cần tệp (BRD v1.0 BR-27, RB-106). Kiểm tra như một dòng của
+ * nhập danh sách lớp (RB-56): MSSV theo STUDENT_ID_PATTERN, họ tên, email.
+ */
+export type AddClassMemberRequest = ImportStudentRow;
+
+export interface AddClassMemberResponse {
+  member: ClassMemberView;
+  /** true: email chưa có tài khoản, đã tạo tài khoản chờ kích hoạt và gửi email kích hoạt qua Supabase (RB-56, RB-95). */
+  accountCreated: boolean;
+}
+
+/** POST /class-enrollments (S-02) */
+export interface EnrollRequest {
+  code: string;
+}
+
+export interface EnrollResponse {
+  classId: Id;
+  className: string;
+  /** true: đã là thành viên từ trước, không tạo trùng (RB-21). */
+  alreadyMember: boolean;
+}
+
+/** GET /me/classes (S-11) */
+export interface MyClassView {
+  id: Id;
+  name: string;
+  teacherName: string;
+  /** Loại nhóm (RB-127). */
+  kind?: ClassKind;
+  /** null khi lớp nằm trong không gian cá nhân của chủ lớp (RB-122). */
+  orgName: string | null;
+  /** S-11 tách lớp đang học và lớp đã lưu trữ. */
+  archived: boolean;
+  memberCount: number;
+  joinedAt: IsoDate;
+}

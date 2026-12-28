@@ -1,0 +1,8 @@
+# Repo chỉ có một gói. Gói cần chạy script lúc cài thì chuyển sang onlyBuiltDependencies.
+# @sentry/cli lấy tệp chạy từ gói phụ thuộc theo nền tảng, không cần script cài.
+ignoredBuiltDependencies:
+  - '@sentry/cli'
+
+# Không tự cài peer dependency: pnpm chọn bản mới nhất (react-native-worklets, @react-native/metro-config) không khớp
+# React Native của SDK đang dùng. Thiếu peer nào thì thêm vào package.json bằng `npx expo install`.
+autoInstallPeers: false
