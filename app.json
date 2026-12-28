@@ -17,7 +17,6 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#F3F2F8"
       },
-      "edgeToEdgeEnabled": true,
       "package": "vn.classail.teacher"
     },
     "web": {

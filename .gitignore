@@ -1,0 +1,36 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Biến môi trường (chỉ commit tệp mẫu)
+.env
+.env.*
+!.env.example
+
+# Expo; ios/ và android/ do `expo prebuild` sinh ra
+.expo/
+expo-env.d.ts
+web-build/
+/ios
+/android
+
+# Khoá ký app
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Bộ ảnh đo độ chính xác: có chữ viết thật của sinh viên, không commit
+eval-data/
+
+# Máy và công cụ
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.claude/settings.local.json
+.claude/worktrees/
+*.log

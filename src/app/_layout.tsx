@@ -15,8 +15,6 @@ function RootLayout() {
     <SafeAreaProvider>
       <SessionProvider>
         <ScanQueueProvider>
-          {/* style của expo-status-bar là chuỗi, không phải style của React Native. */}
-          {/* eslint-disable-next-line react/style-prop-object */}
           <StatusBar style="dark" />
           <Stack
             screenOptions={{

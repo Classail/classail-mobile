@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    # edited: chạy lại khi sửa tiêu đề hoặc mô tả PR, để bước kiểm key Jira thấy bản mới.
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Một PR gắn task chỉ bằng key trong tiêu đề (docs/git-workflow.md mục 5 ở repo Classail/Classail). Jira nối PR với mọi key có
+      # trong mô tả và commit, nên key của task khác ở đó làm PR hiện nhầm trên task ấy.
+      - name: Key Jira chỉ theo tiêu đề PR
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          # PR xếp chồng (base là nhánh của PR khác): chỉ xét commit của chính PR, giống danh sách commit GitHub hiện.
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          keys() { grep -oE 'SCRUM-[0-9]+' | sort -u || true; }
+          title=$(printf '%s' "$PR_TITLE" | keys)
+          branch=$(printf '%s' "$HEAD_REF" | keys)
+          body=$(printf '%s' "$PR_BODY" | keys)
+          git fetch --quiet origin "$BASE_REF"
+          commits=$(git log --no-merges --format=%B "origin/$BASE_REF..$HEAD_SHA" | keys)
+          fail=0
+          for k in $branch; do
+            if ! printf '%s\n' $title | grep -qx "$k"; then
+              echo "::error::Tên nhánh có $k nhưng tiêu đề PR không có. Thêm [$k] vào cuối tiêu đề PR."
+              fail=1
+            fi
+          done
+          extra=$(comm -13 <(printf '%s\n' $title | sort -u) <(printf '%s\n' $body $commits | sort -u) | grep . || true)
+          if [ -n "$extra" ]; then
+            echo "::error::Mô tả PR hoặc commit nhắc key không có trong tiêu đề: $(echo $extra). Jira sẽ nối PR này với các task đó. Ghi tên mô-đun hoặc số PR thay cho key (ví dụ 'mô-đun assignments'), hoặc thêm key vào tiêu đề nếu PR thật sự làm task đó."
+            fail=1
+          fi
+          if [ "$fail" = 0 ]; then echo "Task của PR: $(echo $title)"; fi
+          exit $fail
+
+      - name: Không ghi công agent
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          # GitHub giữ dòng Co-authored-by của các commit khi squash, tài khoản của công cụ AI vào Contributors (AGENTS.md).
+          pattern='noreply@anthropic\.com|co-authored-by:.*(claude|codex|cursor|copilot|gemini|openai)|generated with \[?claude'
+          git fetch --quiet origin "$BASE_REF"
+          bad=$(git log --format='%h %an' --perl-regexp -i --grep="$pattern" "origin/$BASE_REF..$HEAD_SHA" || true)
+          fail=0
+          if [ -n "$bad" ]; then
+            echo "::error::Commit ghi công agent (Co-authored-by của công cụ AI): $(echo $bad). Sửa message các commit này trên nhánh của bạn rồi push lại (docs/git-workflow.md mục 5 ở repo Classail/Classail)."
+            fail=1
+          fi
+          if printf '%s' "$PR_BODY" | grep -qiE "$pattern"; then
+            echo "::error::Mô tả PR có dòng ghi công agent. Xoá dòng đó khỏi mô tả PR."
+            fail=1
+          fi
+          exit $fail
+
+      # Phiên bản pnpm đọc từ "packageManager" trong package.json.
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      # vendor/contracts phải khớp commit đã ghim của repo chính, không sửa tay.
+      - run: pnpm contracts:check
+      # Đóng gói JS cho iOS và Android; bản native build trên EAS.
+      - run: pnpm run export
